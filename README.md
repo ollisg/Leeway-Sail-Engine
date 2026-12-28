@@ -1,4 +1,8 @@
-# Sailing Physics Simulation
+# Leeway Sail Engine
+
+> **Using Leeway in your project? Please give it a visible credit**, for example in your credits screen, README or paper:
+>
+> *Built with [Leeway Sail Engine](https://github.com/ollisg/Leeway-Sail-Engine) by Olli Tuunanen*
 
 A Unity simulation of an ILCA 7 (Laser) dinghy sailing on a wind-driven sea, built to study the forces on a small sailing boat and to benchmark them against published data. It is the practical part of an engineering thesis.
 
