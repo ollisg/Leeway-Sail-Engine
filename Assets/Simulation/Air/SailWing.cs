@@ -11,6 +11,8 @@ using UnityEngine;
 /// - Separated flow (large α): a curved plate. A force across the chord, plus a smaller pull towards the mast.
 /// - The two are blended over the stall. At small angles the soft sail cannot hold its shape: it luffs (luffEmptyDeg to
 ///   luffFullDeg), and after luffing it takes a moment to fill again (refillTime).
+/// - Dynamic stall (2027-01-01): in an unsteady wind the blend lags its steady value, so the force overshoots and hangs on.
+/// - Wind gradient (2027-01-01): in a wind that slows near the water the effective aspect ratio is 0.84 of the chosen one.
 /// - Depowering (Day 2017): Flat keeps only that share of the attached lift; Twist lets the top of the sail fall off,
 ///   which lowers the centre of effort by that share and raises the induced drag by 1 + 8 t².
 /// - The unstayed mast bends under sheet load: close-hauled the force acts further aft than on the straight mast of the
@@ -33,6 +35,15 @@ public class SailWing
     [Header("Chosen from wing theory")]
     [Tooltip("Effective aspect ratio of the rig. Sets the lift slope 2π AR / (AR + 2) and the induced drag.")]
     [Range(2f, 8f)] public float aspectRatio = 4.5f;
+    [Tooltip("The wind is slower near the water, so the foot of the sail works less and the sail acts as a shorter wing: its effective " +
+             "aspect ratio times this. 0.84 from Slooff (2015) section 7.4.5, a calculation for a 10 m triangular sail upwind (0.80 on a " +
+             "broad reach). Used only while the boat's Windage has the slower wind near the water on; 1 = off (before 2027-01-01).")]
+    [Range(0.5f, 1f)] public float gradientSpan = 0.84f;
+    static readonly bool SpanOff = ProjectPaths.PhysicsOption("nospan");
+    /// <summary>Set each step by BoomRig: the boat sails in a wind that slows near the water (not in a tunnel test).</summary>
+    [System.NonSerialized] public bool inGradient;
+    /// <summary>The aspect ratio the lift slope and the induced drag use now.</summary>
+    public float EffectiveAspect => aspectRatio * (inGradient && !SpanOff ? gradientSpan : 1f);
     [Tooltip("How much of the thin-wing effect of the camber is kept (1 = ideal wing; the mast spoils some of it). " +
              "The available data cannot determine this.")]
     [Range(0f, 1f)] public float camberEffect = 0.65f;
@@ -62,6 +73,18 @@ public class SailWing
     [Min(1f)] public float stallWidthDeg = 45f;
     [Tooltip("Drag coefficient of the attached sail without induced drag.")]
     [Min(0f)] public float viscousDrag = 0.032f;
+
+    [Header("Dynamic stall")]
+    [Tooltip("The flow takes time to let go of the sail and to come back: the share of separated flow follows its steady value with a " +
+             "time constant of Dynamic Stall Chords chords of air passed (Øye 1991, as the centreboard and rudder have it). A sail whose " +
+             "angle grows fast lifts past its steady stall for a moment. Steady sailing is unchanged. Off: before 2027-01-01.")]
+    public bool dynamicStall = true;
+    [Tooltip("Time constant in chords travelled (4, Øye's value for wing sections; assumed to hold for a sail).")]
+    [Range(1f, 10f)] public float dynamicStallChords = 4f;
+    static readonly bool DynamicStallOff = ProjectPaths.PhysicsOption("nosailstall");
+    public bool DynamicStallOn => dynamicStall && !DynamicStallOff;
+    /// <summary>Share of separated flow (0 = attached, 1 = a plate) after the last call of Coefficient.</summary>
+    public float Separation { get; private set; }
 
     [Header("Fitted to the ILCA 7 wind tunnel")]
     [Tooltip("Force coefficient across the chord in separated flow, on the tunnel's area.")]
@@ -119,7 +142,7 @@ public class SailWing
     /// <summary>Angle of attack between the apparent wind and the boom (degrees), last step.</summary>
     public float AttackDeg => attackDeg;
 
-    public float LiftSlope => 2f * Mathf.PI * aspectRatio / (aspectRatio + 2f);   // per radian
+    public float LiftSlope => 2f * Mathf.PI * EffectiveAspect / (EffectiveAspect + 2f);   // per radian
 
     /// <summary>Share of the remaining way to full that a refilling sail covers in dt seconds.</summary>
     public float RefillShare(float dt) => refillTime > 0f ? 1f - Mathf.Exp(-dt / refillTime) : 1f;
@@ -143,9 +166,11 @@ public class SailWing
     /// <param name="filled">1 = full sail, 0 = luffing.</param>
     /// <param name="before">How full the sail was a step earlier. A sail filling up goes only refillShare of the way
     /// from there to what this angle gives; one emptying follows at once. Leave both at 1 for the settled sail.</param>
+    /// <param name="separationBefore">Share of separated flow a step earlier, and how much of the way to its steady value it goes now
+    /// (dynamic stall). Leave them out for the settled sail.</param>
     public Vector3 Coefficient(Vector3 wind, Vector3 chord, float boomDeg, float depth, float speed, float area,
                                out float alphaDeg, out float cl, out float cd, out float filled,
-                               float before = 1f, float refillShare = 1f)
+                               float before = 1f, float refillShare = 1f, float separationBefore = float.NaN, float separationShare = 1f)
     {
         float cosA = Mathf.Clamp(Vector3.Dot(wind, chord), -1f, 1f);
         float alpha = Mathf.Acos(cosA);
@@ -167,7 +192,7 @@ public class SailWing
             ? linear * cap / Mathf.Pow(Mathf.Pow(linear, liftKnee) + Mathf.Pow(cap, liftKnee), 1f / liftKnee)
             : Mathf.Min(linear, cap);
         float lift = shaped * filled * flat;
-        float induced = (1f + twistDrag * twist * twist) / (Mathf.PI * aspectRatio) + 0.005f;
+        float induced = (1f + twistDrag * twist * twist) / (Mathf.PI * EffectiveAspect) + 0.005f;
         float drag = viscousDrag + lift * lift * induced + 0.08f * (1f - filled);
         Vector3 attached = liftDir * lift + wind * drag;
 
@@ -178,20 +203,35 @@ public class SailWing
         float toArea = area > 0f ? tunnelArea / area : 1f;
         Vector3 separated = (across * plateForce - chord * pull) * (along * toArea);
 
-        Vector3 f = Vector3.Lerp(attached, separated, Blend(stallStartDeg, stallStartDeg + stallWidthDeg, alphaDeg));
+        float steady = Blend(stallStartDeg, stallStartDeg + stallWidthDeg, alphaDeg);
+        Vector3 f = Vector3.Lerp(attached, separated, steady);
+        Separation = steady;
+        if (!float.IsNaN(separationBefore) && DynamicStallOn)
+        {
+            float now = Mathf.Lerp(separationBefore, steady, separationShare);
+            now = Mathf.Max(now, Blend(stallStartDeg + stallWidthDeg, 90f, alphaDeg));   // square to the wind and beyond there is no wing flow to keep (chosen)
+            // flow that has not come back yet at a small angle: a plate's force across its chord falls about linearly below 40° of attack
+            // (Slooff 2015, fig. 7.4.33), which the steady sail never needs because it is a wing there
+            Vector3 late = now > steady ? separated * Mathf.Min(1f, sinA / 0.643f) : separated;
+            f += (now - steady) * (late - attached);
+            Separation = now;
+        }
         cl = Vector3.Dot(f, liftDir);
         cd = Vector3.Dot(f, wind);
         return f;
     }
 
     /// <summary>Distance of the force aft of the mast as a share of the foot, at this angle of attack (degrees).</summary>
-    public float CentreAftAt(float alphaDeg)
+    public float CentreAftAt(float alphaDeg) => CentreAftAt(alphaDeg, Blend(stallStartDeg, stallStartDeg + stallWidthDeg, Mathf.Clamp(alphaDeg, 0f, 180f)));
+
+    /// <summary>The same with a given share of separated flow (dynamic stall).</summary>
+    public float CentreAftAt(float alphaDeg, float separation)
     {
         if (!centreMovesAft) return centreAft;
         float a = Mathf.Clamp(alphaDeg, 0f, 180f);
         float s = Mathf.Sin(a * Mathf.Deg2Rad);
         float plate = a <= 90f ? 0.25f + 0.25f * s : 0.75f - 0.25f * s;
-        return Mathf.Lerp(centreAft, Mathf.Max(centreAft, plate), Blend(stallStartDeg, stallStartDeg + stallWidthDeg, a));
+        return Mathf.Lerp(centreAft, Mathf.Max(centreAft, plate), separation);
     }
 
     internal void Show(float alpha, float cl, float cd, float speed)

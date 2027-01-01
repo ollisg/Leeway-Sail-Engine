@@ -49,6 +49,7 @@ Docs: `docs/design-principles.md` (the aims: general physics before a Laser matc
   in time only): free sail, G; `BoatControls.gusts` raises `WeatherController.gustLevel`, so tests and races have none.
 - `Air/SailWing.cs` and `tools/fit_sail_wing.py` hold the same force law: change both. The force is on the 8.35 m² cloth
   area (Simulation Settings > Sail Area, since 2026-12-10); the tunnel-fitted plate keeps its 7.06 m² newtons.
+- From Slooff (2015), on since 2027-01-01, each with a switch (`-physopt nospan,nosailstall,nowavedrag` in a player): sail aspect ratio × 0.84 in the wind gradient, dynamic stall of the sail (4 chords), added resistance in waves from ahead (about half of the book's or less, not fitted).
 - Tests sail with one `Controls/AutoSailor` (2026-12-08; was five drifting copies). Its gains are chosen; the tack grade
   moves about 30 points with them, so it grades the test sailor too. Stiff hiking (chosen) before the tack and in the helm probe.
 
@@ -71,7 +72,7 @@ Docs: `docs/design-principles.md` (the aims: general physics before a Laser matc
 - Full-screen computer control is needed only for tests run in the visible Unity Editor (it only advances while in front). Shell commands, file work
   and doc edits need no full-screen takeover (author, 2026-12-19).
 - Run tests headless (author's rule since 2026-12-14): build the player in Unity (`Tools > Boat > Tests > Build
-  Headless Player`, again after any change under `Assets/`), then `tools/run_headless.sh` (`docs/test-suite.md`). Use the
+  Headless Player`, again after any change under `Assets/`), then `tools/run_headless.sh`, or a list of runs with `Tools > Boat > Tests > Run Headless Queue` (`docs/test-suite.md`). Use the
   visible Editor only when the author wants to watch, and for probes and hand sailing, which headless does not cover.
 - Start tests only through the start menu (boat > Tests), `Tools > Boat > Tests`, or a number in `TestResults/run_suite.flag` and Play:
   1 all, 2 hydrostatics, 3 sail aero, 4 both buoyancy modes, 5 hydrodynamics, 6 speed, 7 tack, 8 speed variants
@@ -93,10 +94,10 @@ Docs: `docs/design-principles.md` (the aims: general physics before a Laser matc
   starve a bigger boat (found with `SailCloth.maxBoatForce` and `Windage`'s mast sizes, 2026-12-16).
 - General hull model, accepted limit (2026-12-17, `docs/hydrodynamics.md`): thin-ship theory on dinghy beams gives about 1.7 times the tank's
   pitch moment (bow up 1.7 to 2.1° too early on three Delft hulls) and +14 to +51 % hump drag; both boats take their hull forces from tables.
-- **Top problem: too fast upwind (+3 to +8 % against Day) and into a tack (2.78 against 2.43 m/s)** since the slower wind near the water became the default (2026-12-23, author's choice: real physics). It mended the slow recovery after a tack (7.8 s, measured 7.6).
-  Current grades (Editor, 2026-12-23): speed 80.4 %, 6/9; tack comparison 84.9 %, 5/6. The baseline above is from before it.
+- **Top problem: too fast upwind (0 to +6 % against Day, was +3 to +8) and into a tack (2.73 against 2.43 m/s)** since the slower wind near the water became the default (2026-12-23, author's choice: real physics). It mended the slow recovery after a tack (7.8 s, measured 7.6).
+  Current grades (headless, 2027-01-01, with the three effects below): speed 87.0 %, 7/9; tack comparison 85.7 %, 5/6. The baseline above is from before it.
 - Tack tests end with about four telling numbers and plain accuracy per cent, chosen per test by what the source measures well (author, 2026-12-23): do the same for another film. Thesis results are gathered in `ResearchMaterial/Lopulliset-testitulokset-*` (private; keep them).
-- GPS test (`SpeedTest.gps`, 2026-12-23, 506 race legs): upwind +9 %, beam reach +4 % (within), broad reach −11 %, **downwind −21 %**; no single wind error explains it; not the steady wake or waves with a passive sailor, likely the sailor moving the sail. Accepted (author): left to the player, no fixed force for it (`open-questions.md` 27). Final benchmarks (author, 2026-12-23): the two film tests (10, 11) and this one (12).
+- GPS test (`SpeedTest.gps`, 2027-01-01, 500 race legs): upwind +8 %, beam reach +2 % (within), broad reach −11 %, **downwind −21 %**; no single wind error explains it; not the steady wake or waves with a passive sailor, likely the sailor moving the sail. Accepted (author): left to the player, no fixed force for it (`open-questions.md` 27). Final benchmarks (author, 2026-12-23): the two film tests (10, 11) and this one (12).
 - Video gybe (`GybeVideoTest`, 2026-12-23): 0/4 within its margins: 23 % slow on the run, 34 % fast after the rounding (`results-log.md`).
 - Video tack: its waves are held as read from the video (`TackVideoWaves`, `GerstnerWaveController.HoldWaves`), so one run repeats exactly; one sure run with a wide margin rather than averages over seeds (author, 2026-12-23).
 - `docs/open-questions.md` takes only faults with evidence (a disagreement with a reference, missing physics, or never compared), no impressions (author, 2026-12-23). Item numbers there are fixed.

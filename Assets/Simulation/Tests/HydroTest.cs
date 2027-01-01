@@ -172,6 +172,7 @@ public class HydroTest : MonoBehaviour
         _fwd0 = Vector3.ProjectOnPlane(_hull.HullForward, Vector3.up).normalized;
         _pitch0 = _hull.PitchDeg; _y0 = _rb.worldCenterOfMass.y;
         // while tuning: a file TestResults/hydro_waves_only.flag skips straight to the wave runs
+        if (Regular) { Line("   (calm-water checks skipped: -hydroopt regular)"); yield break; }
         if (File.Exists(Path.Combine(_dir, "hydro_waves_only.flag"))) { Line("   (calm-water checks skipped: hydro_waves_only.flag)"); yield break; }
         yield return Towing();
         yield return Decay();
@@ -356,12 +357,53 @@ public class HydroTest : MonoBehaviour
     {
         if (!_hydro.Ready) yield break;
         float origSpeed = _weather.windSpeed, origDir = _weather.windDirection;
-        yield return SteadyPush();
+        if (Regular) yield return RegularWaves(); else yield return SteadyPush();
         if (compareOldModel) yield return TowedWaves();
         _weather.SetWind(origSpeed, origDir);
         _sea.forceFlatSea = true; _sea.SnapToWeather(); _hull.flatWater = true;
         _hull.useHydrodynamics = true;
         PutAtStart(0f);
+    }
+
+    // -hydroopt regular (diagnostic, 2027-01-01): towed at a fixed speed into regular head waves; the mean tow force over the flat-water one is
+    // the added resistance. Coefficient as in Slooff (2015) eq. 6.5.43: R / (rho g H^2 L), H the wave height.
+    static bool Regular => ProjectPaths.Argument("-hydroopt") == "regular";
+
+    IEnumerator RegularWaves()
+    {
+        Line(""); Line("ADDED RESISTANCE in regular head waves, towed (diagnostic, not graded)");
+        Line("   kn    Fn    wave/boat length   height cm   flat tow N   tow N   added N   of it wave drag N   coefficient   pitch / wave slope   heave / amplitude");
+        var csv = new StringBuilder("speed_kn,froude,wavelength_over_lwl,height_m,flat_tow_N,tow_N,added_N,wave_drag_N,coefficient,pitch_ratio,heave_ratio\n");
+        float L = _hydro.waterlineLength, g = Physics.gravity.magnitude, rho = _hull.WaterDensity;
+        _hull.useHydrodynamics = true;
+        foreach (float kn in new[] { 3.55f, 5f })
+        {
+            float U = kn * Knot, flatTow = 0f;
+            foreach (float ratio in new[] { 0f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f, 5f, 8f })
+            {
+                float length = Mathf.Max(ratio, 0.1f) * L, amp = ratio > 0f ? 0.05f * length / (2f * Mathf.PI) : 0f;   // wave slope 0.05 in every case
+                Stage = ratio > 0f ? $"regular waves, {kn:F1} kn, {ratio:F2} boat lengths" : $"flat water, {kn:F1} kn";
+                _sea.forceFlatSea = ratio <= 0f; _hull.flatWater = ratio <= 0f;
+                if (ratio > 0f) _sea.HoldWaves(new[] { new GerstnerWaveController.HeldWave(0f, length, amp, 0f) }, -_fwd0, _pos0, Time.fixedTime);
+                PutAtStart(U); _hull.PlaceAtWaterline();
+                var force = new Stats(); var pitch = new Stats(); var heave = new Stats(); var term = new Stats();
+                float integral = 0f, t0 = Time.fixedTime, k = 2f * Mathf.PI / length, period = 2f * Mathf.PI / (Mathf.Sqrt(g * k) + k * U);
+                float seconds = Mathf.Ceil(20f / period) * period;    // whole waves met
+                while (Time.fixedTime - t0 < 12f + seconds)
+                {
+                    yield return new WaitForFixedUpdate();
+                    float pull = Tow(U, ref integral);
+                    if (Time.fixedTime - t0 < 12f) continue;
+                    force.Add(pull); pitch.Add(_hull.PitchDeg * Mathf.Deg2Rad); heave.Add(_rb.worldCenterOfMass.y); term.Add(_hydro.WaveDragN);
+                }
+                if (ratio <= 0f) { flatTow = force.Mean; continue; }
+                float added = force.Mean - flatTow, H = 2f * amp, c = added / (rho * g * H * H * L);
+                Line($"   {kn:F2}  {U / Mathf.Sqrt(g * L):F2}   {ratio,10:F2}   {H * 100f,14:F1}   {flatTow,10:F1}   {force.Mean,6:F1}   {added,6:F1}   {term.Mean,12:F1}   {c,16:F3}   {pitch.Sd * 1.4142f / 0.05f,14:F2}   {heave.Sd * 1.4142f / amp,16:F2}");
+                csv.AppendLine(string.Join(",", F(kn, "F2"), F(U / Mathf.Sqrt(g * L)), F(ratio, "F2"), F(H), F(flatTow, "F1"), F(force.Mean, "F1"), F(added, "F2"), F(term.Mean, "F2"), F(c, "F4"), F(pitch.Sd * 1.4142f / 0.05f), F(heave.Sd * 1.4142f / amp)));
+            }
+            _sea.ReleaseWaves();
+        }
+        File.WriteAllText(Path.Combine(_dir, "hydro_regular_waves.csv"), csv.ToString());
     }
 
     // both models towed at the same speed through the same waves

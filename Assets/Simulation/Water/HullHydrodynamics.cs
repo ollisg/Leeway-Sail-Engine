@@ -60,6 +60,12 @@ public class HullHydrodynamics : MonoBehaviour
     [Range(0f, 1f)] public float heaveDampingRatio = 0.3f;
     [Range(0f, 1f)] public float pitchDampingRatio = 0.3f;
     [Range(0f, 1f)] public float rollDampingRatio = 0.08f;
+    [Tooltip("Added resistance in waves: each cross-section that moves against the water sends waves away, and they carry momentum as well as " +
+             "energy, so the boat is held back by power × wavenumber / meeting frequency (Gerritsma and Beukelman 1972). Only the part of the " +
+             "motion that differs along the hull is counted: the even part is heave, whose forces already lean with the wave. The waves a " +
+             "section makes: Yamamoto's formula, from its beam and draught. Nothing in flat water or for waves from behind (the method does not hold there), nothing fitted. Off: before 2027-01-01.")]
+    public bool waveDrag = true;
+    static readonly bool WaveDragOff = ProjectPaths.PhysicsOption("nowavedrag");
 
     [Header("Planing")]
     public bool planing = true;
@@ -112,6 +118,9 @@ public class HullHydrodynamics : MonoBehaviour
     [SerializeField] float resistanceYawNm;
     [SerializeField] float heaveAddedKg, pitchAddedKgm2, rollAddedKgm2, swayAddedKg, yawAddedKgm2;
     [SerializeField] float heaveDamping, pitchDamping, rollDamping;
+    [Tooltip("Added resistance from waves, this step (N, + = holding the boat back).")]
+    [SerializeField] float waveDragN;
+    public float WaveDragN => waveDragN;
 
     // With the general hull model (SimulationSettings > Hull Model) the tank terms are off and these report HullFaceForces.
     HullFaceForces _faces;
@@ -288,11 +297,14 @@ public class HullHydrodynamics : MonoBehaviour
         var st = _hull.Stations(waterY);
         float b2 = 0f, b2x2 = 0f, b4 = 0f, t2 = 0f, t2x2 = 0f, side = 0f;
         _waterlineBeam = 0f;
+        _stripAt = new float[st.Count]; _stripBeam = new float[st.Count]; _stripDraught = new float[st.Count]; _stripWidth = new float[st.Count];
+        _stripWater = new float[st.Count]; _stripSpeed = new float[st.Count];
         for (int i = 0; i < st.Count; i++) _waterlineBeam = Mathf.Max(_waterlineBeam, st[i].beam);
         for (int i = 0; i < st.Count; i++)
         {
             float du = st.Count < 2 ? 0f : i == 0 ? st[1].u - st[0].u : i == st.Count - 1 ? st[i].u - st[i - 1].u : 0.5f * (st[i + 1].u - st[i - 1].u);
             float b = 0.5f * st[i].beam, d = st[i].depth, x = st[i].u - h.lcfAlong;
+            _stripAt[i] = x; _stripBeam[i] = st[i].beam; _stripDraught[i] = st[i].area / Mathf.Max(st[i].beam, 0.01f); _stripWidth[i] = du;
             b2 += b * b * du; b2x2 += b * b * x * x * du; b4 += b * b * b * b * du;
             t2 += d * d * du; t2x2 += d * d * x * x * du; side += d * du;
         }
@@ -440,6 +452,33 @@ public class HullHydrodynamics : MonoBehaviour
         return upright * (1f + 0.00966f * phi + 0.00134f * phi * phi);
     }
 
+    // ---------- added resistance in waves ----------
+
+    float[] _stripAt, _stripBeam, _stripDraught, _stripWidth, _stripWater, _stripSpeed;
+
+    Vector3 WaveDrag(Vector3 flotation, Vector3 fwd, Vector3 hullUp, Vector3 hullFwd, float rho, float wet)
+    {
+        int n = _stripAt.Length;
+        Vector3 moving = Vector3.ProjectOnPlane(_rb.GetPointVelocity(flotation), Vector3.up);
+        _hull.waves.SampleStrips(flotation, fwd, 0.5f * waterlineLength, moving, _stripAt, _stripDraught, _stripWater, out Vector3 perWatt, out float w);
+        if (w < 0.1f) return Vector3.zero;
+        // each section's own speed along the hull's 'up' (so forward speed counts when the hull is trimmed) against the water's; damping per metre
+        // ρ g² A² / w³, where A = 2 sin(w² B / 2g) e^(-w² T / g) is the height of the waves it makes per metre of its motion
+        float g = Physics.gravity.magnitude, k = w * w / g, sum = 0f, mean = 0f, power = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float half = 0.5f * k * _stripBeam[i], A = half < Mathf.PI ? 2f * Mathf.Sin(half) * Mathf.Exp(-k * _stripDraught[i]) : 0f;
+            float b = rho * g * g * A * A / (w * w * w) * _stripWidth[i];
+            float v = Vector3.Dot(_rb.GetPointVelocity(flotation + hullFwd * _stripAt[i]), hullUp) - _stripWater[i];
+            _stripSpeed[i] = v; _stripWater[i] = b;     // the water's speed is used up: keep the damping there
+            sum += b; mean += b * v;
+        }
+        if (sum < 1e-3f) return Vector3.zero;
+        mean /= sum;
+        for (int i = 0; i < n; i++) power += _stripWater[i] * (_stripSpeed[i] - mean) * (_stripSpeed[i] - mean);
+        return perWatt * (power * wet);
+    }
+
     float InertiaAbout(Quaternion principal, Vector3 axis)
     {
         Vector3 a = Quaternion.Inverse(principal) * axis.normalized, I = _rb.inertiaTensor;
@@ -494,6 +533,17 @@ public class HullHydrodynamics : MonoBehaviour
         float mp = pitchDamping * (slopeFRate - Vector3.Dot(omega, pitchAxis)) + PitchAddedInertia * slopeFAcc;
         float mr = rollDamping * (slopeSRate - Vector3.Dot(omega, rollAxis)) + (addedMass ? rollAddedKgm2 : 0f) * slopeSAcc;
         _rb.AddTorque((pitchAxis * mp + rollAxis * mr) * wet);
+
+        // ---- added resistance: the momentum of the waves the uneven motion along the hull sends away. (The even part, heave, gets the same
+        // push from the lean of its forces above: the mean of slope × force over a wave is the damping's power × k / w.)
+        waveDragN = 0f;
+        if (waveDrag && !WaveDragOff && !_hull.flatWater && _hull.waves != null && !_hull.waves.forceFlatSea)
+        {
+            Vector3 push = WaveDrag(flotation, fwd, hullUp, hullFwd, rho, wet), at = _rb.worldCenterOfMass;
+            at.y = flotation.y;
+            _rb.AddForceAtPosition(push, at);
+            waveDragN = -Vector3.Dot(push, fwd);
+        }
 
         // ---- speed through the water
         Vector3 atWaterline = _rb.worldCenterOfMass; atWaterline.y = flotation.y;

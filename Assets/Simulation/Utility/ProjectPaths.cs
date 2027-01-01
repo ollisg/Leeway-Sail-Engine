@@ -18,6 +18,10 @@ public static class ProjectPaths
         return null;
     }
 
+    /// <summary>True if this word is in the comma list after -physopt: player switches that turn one piece of physics off for a comparison
+    /// (nospan, nosailstall, nowavedrag; 2027-01-01, docs/test-suite.md).</summary>
+    public static bool PhysicsOption(string word) => ("," + (Argument("-physopt") ?? "") + ",").Contains("," + word + ",");
+
     /// <summary>The command line. In the Unity editor (play mode runs from the Tools > Boat > Tests menu) the words in
     /// Logs/editor_args.txt, if the file exists, are added, so a diagnostic run such as "-speedopt strong -hullopt dragsq" can be set
     /// without a built player (2026-12-19). A built player is unchanged.</summary>

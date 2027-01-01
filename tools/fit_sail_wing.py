@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BENCH = os.path.join(HERE, "..", "TestResults", "sail_wind_benchmark.csv")
 
 # chosen from theory
-AR = 4.5
+AR = 4.5    # in a wind tunnel; sailing in the wind gradient the sim uses 0.84 of it (SailWing.gradientSpan, 2027-01-01)
 SLOPE = 2 * math.pi * AR / (AR + 2)
 CAMBER_EFFECT = 0.65
 LUFF_EMPTY_DEG, LUFF_FULL_DEG = 0.0, 10.0       # the refill delay (SailWing.refillTime) has no settled-flow effect

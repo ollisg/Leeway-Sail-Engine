@@ -261,7 +261,7 @@ public class SailWindTest : MonoBehaviour
     /// <summary>The compact settings the test suite uses (the serialized values on the component are replaced, not the scene).</summary>
     public void ApplySuiteProfile()
     {
-        windSpeed = 6f; settleTime = 2.5f; averageTime = 1f;
+        windSpeed = 6f; settleTime = 6f; averageTime = 1f;
         windAngles = new[] { 0f, 40f, 60f, 90f, 120f, 150f, 180f };
         speedSteps = new[] { 3f, 6f, 12f };                 // 3 -> 9 m/s is measured again by the gust (B3)
         mirrorAngles = new[] { 60f };

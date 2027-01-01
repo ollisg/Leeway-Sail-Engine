@@ -11,7 +11,7 @@ patch audit there. Model changes: [`../CHANGELOG.md`](../CHANGELOG.md).
 
 | | Problem | Size | Reference |
 | --- | --- | --- | --- |
-| **5** | **Too fast upwind and into a tack** (before 2026-12-23: too slow out of it) | +3 to +8 % upwind (Day), +9 % (fleets, 14.5 kn), +14 % entry | Day (a calculation), GPS |
+| **5** | **Too fast upwind and into a tack** (before 2026-12-23: too slow out of it) | 0 to +6 % upwind (Day), +8 % (fleets, 14.5 kn), +12 % entry (since 2027-01-01) | Day (a calculation), GPS |
 | **27** | **Too slow downwind** (accepted 2026-12-23) | −21 % downwind, −11 % on a broad reach; downwind / upwind 21 to 23 % low | GPS of ILCA 7 fleets |
 | 26 | Filmed gybe round a mark: too slow in, too fast out | −23 % on the run, +34 % after it | Video, London 2012 |
 | 2 | Beam reach: too slow in 9 kn, too fast in 12 kn | −9 %, +13 % | On-water speeds |
@@ -90,14 +90,14 @@ Accepted as a limit 2026-12-17. A replacement has to be tried on hulls 3, 23, 27
 ## B. Known to exist, not in the model
 
 - **4. Surfing and pumping.** Binns's 12 kn, 150° speed is 35 % above Day's flat-water one; the sim's waves give +11 %. The sailor does not steer for waves or pump, so on-water downwind speeds cannot be used as checks.
-- **5b. Wind gradient over the sail.** Hull, mast and sailor meet the wind of their own height (item 5); the sail has one wind over its whole height.
+- **5b. Wind gradient over the sail.** Hull, mast and sailor meet the wind of their own height (item 5); the sail has one wind over its whole height. Since 2027-01-01 the gradient shortens its effective span (0.84, calculated for another sail); the change of wind with height itself (less low down, more twist) is still missing.
 - **15. SMS: crew weight and reefing.** Neither exists, so its strong-wind behaviour is not a yacht's.
 - **20. Shallow water.** Only the waves' height follows the depth. No shoaling, refraction or shelter from land, and the hull's waves and the foils assume deep water.
 - **24. Spilling wind.** Day's third depowering step, a smaller angle of attack upwind, is missing; Flat and Twist exist.
 
 ## C. Never compared with a measurement
 
-- **19. Motions in waves** (heave, pitch, roll of a sailing boat).
+- **19. Motions in waves** (heave, pitch, roll of a sailing boat). The added resistance (2027-01-01) is about half of Slooff's fig. 6.5.48 for keel yachts, or less; no dinghy data.
 - **7. Being stopped head to wind, and knockdowns, in 16 kn and more.** Both happen in hand sailing; no measured rate or limit was found to judge them by.
 - **9. 20 to 30° of heel close-hauled.** The boat rounds up with full rudder; no measurement at that heel.
 - **11. Force of a luffing sail.** The range (10 to 0° of attack) is chosen and the refill time (0.3 s) assumed. In the filmed tack the luffing sail holds the boat back by 38 to 58 N.

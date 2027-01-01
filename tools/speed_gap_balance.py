@@ -201,6 +201,7 @@ def main():
         ("sail on the 7.06 m2 triangle (before; test 3.24 4.42 4.83 4.85)", dict(area=TRIANGLE_AREA)),
         ("tank hull instead of the General hull", dict(hull=tank)),
         ("wind drag in a sea-surface profile, stated wind at the sail", dict(zref=Z["sail"])),
+        ("sail span in the wind gradient, x 0.84 (in the sim since 2027-01-01)", dict(ar=4.5 * 0.84)),
         ("sail effective aspect ratio 6 (chosen 4.5)", dict(ar=6.0)),
         ("tank hull + wind profile", dict(hull=tank, zref=Z["sail"])),
         ("ORC wind profile on everything, stated wind at 10 m, z0 0.005", dict(zref=10.0, z0=0.005)),

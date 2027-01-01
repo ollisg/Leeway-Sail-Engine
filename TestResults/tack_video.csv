@@ -1,5 +1,5 @@
 case,sea,rudder_deg,sheet,weight,clean,through_wind,new_course,knockdown,t_knockdown_s,went_backwards,t_head_to_wind_s,t_new_course_s,speed_start_kn,speed_head_to_wind_kn,speed_lowest_forward_kn,speed_after_kn,max_heel_to_head_wind_deg,max_heel_deg,peak_yaw_rate_deg_s,furthest_deg,rudder_attack_first2s_deg,window_s,lost_total_kn,lost_hull_kn,lost_rudder_kn,lost_board_kn,lost_sail_kn,lost_other_kn,moment_rudder_Nm,moment_board_Nm,moment_sail_Nm
-1,waves,42,trimmed,moved,1,1,1,,,0,1.14,1.32,5.22,3.39,3.20,5.26,6.7,21.9,61.2,10.8,3.7,1.16,1.83,0.80,0.24,0.88,-0.94,0.85,82,136,35
-2,waves,42,trimmed,moved,1,1,1,,,0,1.14,1.38,5.22,3.45,3.21,5.34,6.7,9.0,61.2,12.8,4.1,1.16,1.77,0.80,0.19,0.87,-0.94,0.86,74,134,36
-3,waves,42,trimmed,moved,1,1,1,,,0,1.62,2.10,5.20,3.61,2.98,5.27,9.6,9.6,43.1,18.7,2.8,1.64,1.58,1.16,-0.01,0.76,-1.38,1.06,-25,108,47
-4,waves,42,trimmed,moved,1,1,1,,,0,1.62,2.10,5.20,3.61,2.98,5.18,9.6,9.6,43.1,18.7,2.8,1.64,1.58,1.16,-0.01,0.76,-1.38,1.06,-25,108,47
+1,waves,42,trimmed,moved,1,1,1,,,0,1.16,1.36,5.11,3.30,3.10,5.15,6.0,23.1,60.3,12.0,3.7,1.18,1.81,0.77,0.22,0.89,-0.90,0.84,78,134,29
+2,waves,42,trimmed,moved,1,1,1,,,0,1.16,1.42,5.11,3.37,3.10,5.24,6.0,8.3,60.3,13.8,4.2,1.18,1.74,0.76,0.17,0.88,-0.90,0.84,69,131,31
+3,waves,42,trimmed,moved,1,1,1,,,0,1.64,2.14,5.09,3.53,2.88,5.18,8.9,10.3,42.1,19.0,2.8,1.66,1.56,1.10,-0.02,0.77,-1.33,1.04,-23,105,42
+4,waves,42,trimmed,moved,1,1,1,,,0,1.64,2.14,5.09,3.52,2.88,5.09,8.9,9.7,42.2,19.0,2.8,1.66,1.56,1.10,-0.02,0.77,-1.33,1.04,-24,105,42

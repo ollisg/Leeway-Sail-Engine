@@ -158,6 +158,8 @@ public class BoomRig : MassSource
     float _luff, _ceFoot;           // luff at the force's height and the foot its share is measured on (pivot space)
     float _mastRake, _mastReach;    // the model's mast, deck to force height: distance aft and height (0 = not measured)
     float _bendLoad;               // sail force the mast is bent by (N, last steps, smoothed)
+    float _separation = float.NaN;  // share of separated flow on the sail, last step (dynamic stall)
+    Windage _windage;
     bool _sailSettled = true;      // the sail has just been placed: no refill delay on the next step
     SailCloth _cloth;
 
@@ -486,7 +488,7 @@ public class BoomRig : MassSource
     Vector3 CentreNow(float boomDeg)
     {
         Vector3 c = _windCentre;
-        c.z = _luff + wing.CentreAftAt(wing.AttackDeg) * _ceFoot;   // the attack of the step before
+        c.z = _luff + (wing.DynamicStallOn && !float.IsNaN(_separation) ? wing.CentreAftAt(wing.AttackDeg, _separation) : wing.CentreAftAt(wing.AttackDeg)) * _ceFoot;   // the attack of the step before
         float full = c.y - _sailBottom;
         c.y = _sailBottom + full * (1f - Mathf.Clamp(wing.twist, 0f, SailWing.MaxTwist));
         float aboveDeck = full + _sailBottom + wing.deckBelowBoom, now = c.y + wing.deckBelowBoom;
@@ -707,6 +709,9 @@ public class BoomRig : MassSource
         // how full the sail was a step earlier, for the refill delay
         float before = _sailSettled ? 1f : WingFill;
         float share = _sailSettled ? 1f : wing.RefillShare(Time.fixedDeltaTime);
+        if (_sailSettled) _separation = float.NaN;
+        if (_windage == null) _windage = boat.GetComponent<Windage>();
+        wing.inGradient = _windage != null && _windage.apply && _windage.windSlowsNearWater;
         WingPoint = centre; WingForce = Vector3.zero; WingFill = 0f;
         var weather = WeatherController.Instance;
         if (weather == null || sailArea <= 0f) return 0f;
@@ -719,12 +724,13 @@ public class BoomRig : MassSource
         float boomDeg = Mathf.Abs(_theta) * Mathf.Rad2Deg;
 
         Vector3 force = WingForceAt(_omega, wind, arm, axis, chord, boomDeg, dry, true, before, share, out float fill);
+        float separation = wing.Separation;
         float torque = Vector3.Dot(Vector3.Cross(arm, force), axis);
         const float step = 0.1f;   // rad/s
         Vector3 faster = WingForceAt(_omega + step, wind, arm, axis, chord, boomDeg, dry, false, before, share, out _);
         damping = Mathf.Max(0f, -_sign * (Vector3.Dot(Vector3.Cross(arm, faster), axis) - torque) / step);
 
-        WingForce = force; WingFill = fill;
+        WingForce = force; WingFill = fill; _separation = separation;
         _sailSettled = false;
         return torque;
     }
@@ -737,7 +743,8 @@ public class BoomRig : MassSource
         float speed = app.magnitude;
         fill = 0f;
         if (speed < 0.05f) return Vector3.zero;
-        Vector3 c = wing.Coefficient(app / speed, chord, boomDeg, CamberDepth, speed, sailArea, out float alpha, out float cl, out float cd, out fill, before, share);
+        Vector3 c = wing.Coefficient(app / speed, chord, boomDeg, CamberDepth, speed, sailArea, out float alpha, out float cl, out float cd, out fill, before, share,
+                                     _separation, 1f - Mathf.Exp(-speed * Time.fixedDeltaTime / (wing.dynamicStallChords * sailArea / Mathf.Max(_sailHeight, 0.5f))));
         if (show) wing.Show(alpha, cl, cd, speed);
         return c * (0.5f * Physical.AirDensity * sailArea * speed * speed * dry);
     }

@@ -5,6 +5,26 @@ headings). How each test works is in [`test-suite.md`](test-suite.md); the curre
 changes are in [`../CHANGELOG.md`](../CHANGELOG.md). Newest entries are not always last: each section keeps the order
 it had. File names are the ones of the time (outputs were in `BuoyancyTests/` until 2026-12-08, now `TestResults/`).
 
+## Three effects from Slooff, on and off (2027-01-01, headless)
+
+Predictions were written first (`research/slooff-gap-check-2027-01-01.md`).
+
+- **Gradient span**: predicted −3.3, −2.5, −1.1, −0.7 % at 45° in 6, 9, 12, 15 kn; got −4.1, −2.2, −1.3, −1.6 %. Right direction and size.
+- **Added resistance**: predicted within a factor of two of the book. The first version (pitch of the fitted plane only) gave about a sixth of it: the plane averages away the short waves that matter. By cross-sections it is about half or less (`hydrodynamics.md`). My estimate of −3 to −5 % speed in chop did not appear: under 1 % in the sim's long open sea.
+- **Dynamic stall**: steady speeds within 0.01 kn, as predicted.
+
+Speeds in the open sea, `-speedopt waves,avg=300`, one run each (scatter about 0.1 kn at 45°, more off the wind), kn:
+
+| Wind, angle | All off | Wave drag only | All on |
+| --- | --- | --- | --- |
+| 6 kn 45° | 3.94 | 3.94 | 3.83 |
+| 9 kn 45° | 5.01 | 5.00 | 4.94 |
+| 12 kn 45° | 5.22 | 5.19 | 5.13 |
+| 15 kn 45° | 5.53 | 5.59 | 5.52 |
+| 12 kn 90° | 8.04 | 7.95 | 7.83 |
+| 12 kn 150° | 5.57 | 5.60 | 5.53 |
+| 15 kn 179° | 5.95 | 6.17 | 5.95 |
+
 ## Why the boat is too slow on the run (2026-12-23, visible Editor, force balance offline)
 
 Reference here: 282 downwind legs of 136 races on SAP with the wind measured on the course (10 to 20 kn, within 3 kn; `sap_ilca7_race_legs.csv`): 5.92, 6.91, 7.66, 8.73 and 9.04 kn in 11.2, 12.9, 14.9, 16.9 and 18.7 kn of wind. The sim on flat water is 16 to 23 % slower.

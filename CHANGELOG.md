@@ -2,6 +2,21 @@
 
 Modelling and benchmark changes, newest first. Repository housekeeping is listed at the end.
 
+## 2027-01-01 Three pieces of physics from Slooff (2015): sail span in the wind gradient, added resistance in waves, dynamic stall of the sail
+
+From the comparison with *The Aero- and Hydromechanics of Keel Yachts* (`docs/research/slooff-gap-check-2027-01-01.md`). All three are on; each has its own switch, and nothing in them is fitted to the Laser.
+
+- **Sail span in the wind gradient** (`SailWing > Gradient Span` 0.84, 1 = off): the wind is slower near the water, so the sail works as a shorter wing and its lift costs more induced drag. 0.84 is the book's calculation for a 10 m triangular sail upwind; it gives 0.80 on a broad reach, not used. Only while the boat's Windage has the slower wind near the water on, so the sail tunnel tests are untouched.
+- **Added resistance in waves** (`HullHydrodynamics > Wave Drag`): cross-sections that move against the water send waves away, which carry momentum (Gerritsma and Beukelman 1972; a section's waves by Yamamoto's formula from its beam and draught). Waves from ahead only: the method does not hold from behind, and the push fades out as half of the waves come from behind (chosen).
+- **Dynamic stall of the sail** (`SailWing > Dynamic Stall`): the flow lets go and comes back with a time constant of 4 chords (Øye, as the foils have it; assumed to hold for a sail). Steady sailing is unchanged.
+- **Result, flat water** (headless, old and new the same day): speed 80.4 → **87.0 %**, 6/9 → 7/9; 45° at 6, 9, 12, 15 kn: 3.90, 5.06, 5.34, 5.66 → 3.74, 4.95, 5.27, 5.57 kn (+1, +1, 0, +6 % against Day). Tack comparison 84.9 → 85.7 %, 5/6 both; entry 2.78 → 2.73 m/s (measured 2.43). GPS upwind +9 → +8 %, downwind −21 % as before. All of it comes from the span; the other two do nothing in steady flat water.
+- **Result, waves**: towed in regular head waves at 3.55 kn the added resistance peaks at 1.25 boat lengths with a coefficient of 0.0099 (0.001 without). Sailing in the sim's open sea (300 s a leg) it costs about 0.03 kn or less at 45°, less than the scatter.
+- **Result, dynamic stall**: nothing that can be told from scatter in waves; the filmed gybe changes by under 2 %. One GPS leg (20 kn, 95°) no longer counts as steady (speed sd 0.13 → 0.18 kn), so 6 race legs drop out of that course.
+- Run All unchanged: 91.9 / 89.2 / 85.7 % (sail 89.3 without the three). `SailWindTest` settles 6 s (2.5): in 3 m/s of wind the sail's flow now needs several seconds.
+- SMS: 6.07 → 5.96 kn at 10 kn 45°, 6.44 → 6.35 at 15 kn 45° (ungraded).
+- New: `-physopt nospan,nosailstall,nowavedrag` turns them off in a player; `-hydroopt regular` tows in regular waves; `Tools > Boat > Tests > Run Headless Queue` runs a list of headless tests from the Editor.
+- Not repeated: the Delft tests, yacht turning and stability, hand sailing, the probes.
+
 ## 2026-12-24 Pictures apart from the physics: `Visuals/` and `HullVisuals` (no physics change)
 
 - New folder `Assets/Simulation/Visuals/`: spray, splashes, wake foam, their helpers, gulls and wind streaks, moved from `Environment/`, and `HullWakeSource` from `Water/`.

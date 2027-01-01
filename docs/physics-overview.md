@@ -78,6 +78,8 @@ with forces worked out from the hull mesh alone (`Water/HullFaceForces`, `Water/
 | Model | In one line | Code | Basis | Checked by |
 | --- | --- | --- | --- | --- |
 | Sail force | One cambered wing: lift and drag with the angle of attack, blended to a curved plate past the stall, on the cloth area 8.35 m² (since 2026-12-10; the plate keeps the tunnel's newtons) | `Air/SailWing`, `BoomRig` | Fitted (ORC table via Day 2017; ILCA 7 wind tunnel); area measured from the sail plan; aspect ratio and camber effect chosen | Sail aerodynamics: calibration |
+| Sail in the wind gradient | Aspect ratio × 0.84 while the wind slows near the water (2027-01-01) | `Air/SailWing` | Calculated for a 10 m sail (Slooff 2015) | Speed test |
+| Dynamic stall of the sail | Separated flow lags by 4 chords (2027-01-01) | `Air/SailWing`, `BoomRig` | Theory (Øye), assumed for a sail | – |
 | Luffing | The sail goes slack between 10° and 0° of attack and refills in 0.3 s | `Air/SailWing` | Chosen (range), assumed (time) | Tack comparison |
 | Depowering | Sheet, Flat and Twist lower the force (Day's model) | `Air/SailWing` | Theory (Day 2017) | Speed test |
 | Mast bend | Close-hauled the force acts further aft as the load bends the mast | `Air/SailWing`, `BoomRig` | Assumed (300 N for full bend) | Helm sweeps |
@@ -90,6 +92,7 @@ with forces worked out from the hull mesh alone (`Water/HullFaceForces`, `Water/
 | Model | In one line | Code | Basis | Checked by |
 | --- | --- | --- | --- | --- |
 | Waves | Gerstner waves whose height and length follow the wind | `Environment/GerstnerWaveController` | Fitted to the WMO Beaufort table | – |
+| Added resistance | Uneven motion of the cross-sections sends waves away; waves from ahead only (2027-01-01) | `Water/HullHydrodynamics` | Theory (Gerritsma and Beukelman 1972, Yamamoto) | Tow in regular waves: about half of Slooff's figure or less |
 | Moving water | The water inside a wave moves; hull and foils feel it | `Environment/GerstnerWaveController`, hull and foils | Theory | Motions in waves are unvalidated |
 | Shallow water | Significant wave height held to 0.6 × the depth (2026-12-22); no shoaling or refraction (tried and removed 2026-12-09); tinted | `Environment/GerstnerWaveController`, `Seabed` | 0.6 measured on beaches (Thornton and Guza 1983) | Height against depth measured in the Editor ([`seabed.md`](seabed.md)) |
 | Hull waves (picture only) | Linear free-surface waves under the hull's pressure head, dispersion fitted to g k tanh(kh) (`Linear`; `Simple` the old one) | `Environment/GerstnerWaveController`, `Resources/HullWaveUpdate.shader`, `Visuals/HullWakeSource` | Theory (thin ship, linear waves); weights fitted | By eye and the 19.47° lines of `Save Hull Wave Map`; no force reads it |

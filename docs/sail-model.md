@@ -112,6 +112,13 @@ smaller pull along the chord towards the mast.
 Beyond 130° of attack (wind coming in from the leech) the force fades with sin α. Between 20° and 65° of attack the two
 regimes are blended smoothly. This wide range is a fit, not a picture of where one real sail stalls.
 
+### Wind gradient and dynamic stall (2027-01-01)
+
+- **Gradient Span** 0.84: in a wind that slows near the water the foot of the sail works less, so the sail acts as a shorter wing: aspect ratio 4.5 × 0.84 = 3.8 in the lift slope and the
+  induced drag. Calculated, not measured, and for a 10 m triangular sail upwind (Slooff 2015, section 7.4.5). Off when the boat's wind is the same at every height, as in a wind tunnel. The sail still meets one wind.
+- **Dynamic Stall**: the share of separated flow follows its steady value with a time constant of 4 chords of air passed (Øye 1991, for wing sections; assumed for a sail; about 1 s in 6 m/s). A sail whose angle grows fast
+  lifts a little past its steady stall. Flow that has not come back yet at a small angle pushes as a plate, falling linearly below 40°. Beyond 65° the lag fades out (chosen), since there is no wing flow to keep.
+
 ## 4. Where it acts
 
 36.4 % of the sail's height above the boom and 33 % of the foot aft of the mast, about 2.8 m above the water (Day 2017).
@@ -399,7 +406,7 @@ spread the luffing over height.
   Flat, Twist or mast bend.
 - Spilling wind (Day's third depowering step).
 - A centre of effort that moves with the angle of attack.
-- The force follows the wind instantly (no delay in building up lift, so pumping is not represented).
+- The delay of attached lift (the flow has one only past the stall, since 2027-01-01), and the vortices a pumped sail sheds.
 - Wind drag of sheet, boom and rigging, and the hull, sailor and sail shading each other.
 - Heel enters only through the wind across the mast.
 

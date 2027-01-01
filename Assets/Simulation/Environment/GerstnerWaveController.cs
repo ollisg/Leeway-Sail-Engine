@@ -1301,6 +1301,36 @@ public class GerstnerWaveController : MonoBehaviour
         return r;
     }
 
+    /// <summary>The water's own vertical speed (m/s) at points along a hull (centre + forward × along[i]), each wave weakened over the section's
+    /// mean draught (the Smith effect, e^(-k T)). Also, for the waves from ahead that the hull cannot ride over, the wavenumber over meeting frequency
+    /// (s/m, pointing where they go: power radiated × this = the push on the boat) and their meeting frequency (rad/s).</summary>
+    public void SampleStrips(Vector3 centre, Vector3 forward, float halfLength, Vector3 moving, float[] along, float[] draught, float[] vertical,
+                             out Vector3 pushPerWatt, out float meeting)
+    {
+        SyncClock();
+        pushPerWatt = Vector3.zero; meeting = 0f;
+        for (int j = 0; j < along.Length; j++) vertical[j] = 0f;
+        Vector2 p = FindSourcePoint(new Vector2(centre.x, centre.z));
+        float weight = 0f, ahead = 0f, pushW = 0f, deep = DepthFactor(p.x, p.y);
+        for (int i = 0; i < _sCount; i++)
+        {
+            float k = _sK[i], kx = k * _sDx[i], kz = k * _sDz[i], w = _sW[i], A = _sAmp[i] * deep;
+            float ku = kx * forward.x + kz * forward.z, phase = kx * p.x + kz * p.y + _sNow[i];
+            for (int j = 0; j < along.Length; j++) vertical[j] -= A * w * Mathf.Exp(-k * draught[j]) * Mathf.Cos(phase + ku * along[j]);
+            float rate = kx * moving.x + kz * moving.z - w, a = ku * halfLength;
+            float unevenness = 1f - Mathf.Exp(-a * a / 3f), e = A * A * w * w * unevenness;   // a wave much longer than the hull lifts it evenly
+            weight += e; meeting += e * rate * rate;
+            pushW += e * rate * rate;
+            // only waves met from ahead push: from behind the boat rides with them, its motion is slow and next to nothing is radiated, and the
+            // method does not hold (the added resistance measured falls to nothing by the time the waves come from the side)
+            if (kx * moving.x + kz * moving.z < 0f) { ahead += e; pushPerWatt.x -= e * rate * kx; pushPerWatt.z -= e * rate * kz; }
+        }
+        if (weight < 1e-12f || pushW < 1e-12f) { pushPerWatt = Vector3.zero; return; }
+        meeting = Mathf.Sqrt(meeting / weight);
+        // the hull's motion is one for all the waves, so the push fades to nothing as half of them come from behind (chosen; waves from the side)
+        pushPerWatt *= Mathf.Clamp01(2f * ahead / weight - 1f) / pushW;
+    }
+
     /// <summary>The highest world Y the sampled surface can reach anywhere: calm level plus the sum of all wave amplitudes (plus 1 mm).
     /// Anything above it is dry, so callers can skip sampling there.</summary>
     public float SampleCeiling => BaseY + _sSumAmp + 0.001f;

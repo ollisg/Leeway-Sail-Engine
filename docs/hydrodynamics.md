@@ -449,6 +449,25 @@ Pitch angle includes following the wave slope, so it need not shrink much; the h
 In the 6 m/s sailing case the new model pitches and heels (rms 4.3° against 2.9°) a little more than the earlier one.
 The capsize drill's fit to the video changed both ways (rms error of the three variants 36 / 33 / 40° before,
 26 / 41 / 51° now); nothing was tuned to it.
+## Added resistance in waves (2027-01-01)
+
+A hull pitching in waves makes waves of its own. They carry energy and also momentum, and the boat pays for it: power × wavenumber / meeting frequency (Gerritsma and Beukelman 1972). `HullHydrodynamics > Wave Drag`:
+
+- The hull's cross-sections each have a speed against the water's own vertical motion (weakened with depth, the Smith effect). Damping per metre ρ g² A² / ω³ with A = 2 sin(ω²B / 2g) e^(−ω²T / g) (Yamamoto), from the section's beam B and mean draught T.
+- Only the uneven part along the hull counts. The even part is heave, whose forces already lean with the wave and give the same push.
+- Waves from ahead only. In waves from behind the boat rides along and the method fails: tried, it cost 0.9 to 1.2 kn downwind. The push fades to nothing as half of the waves come from behind (chosen).
+- The waves thrown back by the hull (reflection, short waves) are not in it.
+
+Towed in regular head waves of slope 0.05 (`-hydroopt regular`), coefficient R / (ρ g H² L), H the wave height:
+
+| Wave / boat length | 0.75 | 1 | 1.25 | 1.5 | 2 | 3 | 5 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3.55 kn, without | 0.000 | −0.001 | 0.000 | 0.001 | 0.001 | 0.001 | 0.000 |
+| 3.55 kn, with | 0.002 | 0.006 | 0.010 | 0.009 | 0.005 | 0.002 | 0.000 |
+| 5 kn, with | −0.001 | −0.002 | 0.001 | 0.005 | 0.004 | 0.001 | 0.000 |
+
+Slooff's fig. 6.5.48 peaks at about 0.010 to 0.012, but for irregular waves (significant height), 45° off the bow and keel yachts. A regular-wave coefficient counts about half of itself on that scale, so the sim's peak is **about half of the book's or less**. Not fitted to it.
+
 ## Speed lost in waves
 
 In a head sea the boat's speed over the ground swings a lot. Pushed with the force that gives 5 kn in flat water, into
